@@ -216,11 +216,14 @@ function renderProps() {
           <span>${prop.conditionNote || '暂无成色备注'}</span>
         </div>
         <div class="card-actions">
-          ${prop.status === 'available' || prop.status === 'rented_out' ? `
+          ${prop.stockAvailable > 0 && (prop.status === 'available' || prop.status === 'rented_out') ? `
             <button class="secondary-action" data-action="scrap-request" data-prop-id="${prop.id}">申请报废</button>
           ` : ''}
           ${prop.status === 'scrapping' ? `
             <span class="meta">等待管理员审核</span>
+          ` : ''}
+          ${prop.status === 'available' && prop.stockAvailable === 0 ? `
+            <span class="meta">全部租出中，归还后可申请报废</span>
           ` : ''}
         </div>
       </article>`

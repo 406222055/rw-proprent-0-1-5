@@ -354,8 +354,15 @@ function approveScrapRequest(store, requestId, payload) {
   prop.stockTotal -= request.quantity;
   prop.stockAvailable -= request.quantity;
 
-  prop.status = 'scrapped';
-  prop.stockAvailable = 0;
+  if (prop.stockTotal <= 0) {
+    prop.stockTotal = 0;
+    prop.stockAvailable = 0;
+    prop.status = 'scrapped';
+  } else {
+    prop.stockAvailable = Math.max(0, Math.min(prop.stockAvailable, prop.stockTotal));
+    prop.status = prop.stockAvailable > 0 ? 'available' : 'rented_out';
+  }
+
   prop.scrapRequestId = null;
 
   request.status = 'approved';

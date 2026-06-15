@@ -8,11 +8,12 @@
       "replacementValue": 6800,
       "dailyRate": 260,
       "deposit": 2000,
-      "stockTotal": 2,
-      "stockAvailable": 2,
+      "stockTotal": 0,
+      "stockAvailable": 0,
       "conditionNote": "外壳做旧，镜头盖可拆",
-      "status": "available",
-      "createdAt": "2026-06-15T00:00:00.000Z"
+      "status": "scrapped",
+      "createdAt": "2026-06-15T00:00:00.000Z",
+      "scrapRequestId": null
     },
     {
       "id": "prop-chair-01",
@@ -26,8 +27,7 @@
       "stockAvailable": 4,
       "conditionNote": "椅背左侧有轻微划痕",
       "status": "available",
-      "createdAt": "2026-06-15T00:00:00.000Z",
-      "scrapRequestId": null
+      "createdAt": "2026-06-15T00:00:00.000Z"
     },
     {
       "id": "prop-sword-01",
@@ -38,42 +38,77 @@
       "dailyRate": 80,
       "deposit": 300,
       "stockTotal": 6,
-      "stockAvailable": 0,
+      "stockAvailable": 3,
       "conditionNote": "安全软质道具，不开刃",
-      "status": "scrapped",
+      "status": "available",
       "createdAt": "2026-06-15T00:00:00.000Z",
       "scrapRequestId": null
     }
   ],
-  "rentals": [],
+  "rentals": [
+    {
+      "id": "rental-mqewjdkz-43zeqn",
+      "orderNo": "RO20260615001",
+      "crewName": "????",
+      "contactName": "??",
+      "contactPhone": "13800000000",
+      "sceneName": "????",
+      "startDate": "2026-06-15",
+      "endDate": "2026-06-16",
+      "status": "rented",
+      "rentTotal": 480,
+      "depositTotal": 900,
+      "compensationTotal": 0,
+      "paidTotal": 0,
+      "note": "",
+      "createdAt": "2026-06-15T07:38:49.091Z",
+      "returnedAt": null,
+      "items": [
+        {
+          "id": "item-mqewjdkz-963vis",
+          "propId": "prop-sword-01",
+          "propName": "橡胶长剑",
+          "quantity": 3,
+          "dailyRate": 80,
+          "deposit": 300,
+          "days": 2,
+          "rentAmount": 480,
+          "depositAmount": 900,
+          "returnCondition": "",
+          "damageLevel": "none",
+          "compensationAmount": 0
+        }
+      ]
+    }
+  ],
   "scrapRequests": [
     {
-      "id": "scrap-mqevz7p0-ky96cw",
-      "propId": "prop-chair-01",
-      "propName": "欧式雕花扶手椅",
-      "propCode": "P-FUR-014",
-      "quantity": 1,
-      "reason": "???????",
-      "status": "rejected",
-      "operator": "???",
-      "reviewer": "???",
-      "reviewNote": "??????",
-      "createdAt": "2026-06-15T07:23:08.340Z",
-      "reviewedAt": "2026-06-15T07:23:23.865Z"
+      "id": "scrap-mqewjp4e-4yrl7g",
+      "propId": "prop-camera-01",
+      "propName": "复古手持摄影机",
+      "propCode": "P-CAM-001",
+      "quantity": 2,
+      "reason": "??????,????",
+      "status": "approved",
+      "operator": "????",
+      "reviewer": "????",
+      "reviewNote": "??????,??????",
+      "createdAt": "2026-06-15T07:39:04.046Z",
+      "reviewedAt": "2026-06-15T07:39:04.102Z"
     },
     {
-      "id": "scrap-mqevxr3v-wavnnh",
+      "id": "scrap-mqewion9-n4rquk",
       "propId": "prop-sword-01",
       "propName": "橡胶长剑",
       "propCode": "P-WPN-022",
       "quantity": 2,
-      "reason": "????????",
+      "reason": "2?????????,??????",
       "status": "approved",
-      "operator": "???",
-      "reviewer": "???",
-      "reviewNote": "??????",
-      "createdAt": "2026-06-15T07:22:00.187Z",
-      "reviewedAt": "2026-06-15T07:22:14.733Z"
+      "operator": "????",
+      "reviewer": "????",
+      "reviewNote": "????,????2?",
+      "createdAt": "2026-06-15T07:38:16.773Z",
+      "reviewedAt": "2026-06-15T07:38:31.632Z"
     }
   ]
 }
