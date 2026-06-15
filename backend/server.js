@@ -125,9 +125,13 @@ function getSummary(store) {
     .filter((rental) => rental.status === 'returned' && rental.compensationTotal > rental.paidTotal)
     .reduce((sum, rental) => sum + rental.compensationTotal - rental.paidTotal, 0);
 
+  const activeProps = store.props.filter(
+    (prop) => prop.status !== 'scrapped' && prop.status !== 'scrapping'
+  );
+
   return {
-    propCount: store.props.length,
-    availableUnits: store.props.reduce((sum, prop) => sum + prop.stockAvailable, 0),
+    propCount: activeProps.length,
+    availableUnits: activeProps.reduce((sum, prop) => sum + prop.stockAvailable, 0),
     activeRentalCount: activeRentals.length,
     returnedRentalCount: returnedRentals.length,
     rentReceivable: store.rentals.reduce((sum, rental) => sum + rental.rentTotal, 0),
@@ -260,9 +264,9 @@ function returnRental(store, rentalId, payload) {
     compensationTotal += compensationAmount;
 
     if (prop) {
-      prop.stockAvailable += item.quantity;
-      prop.stockAvailable = Math.min(prop.stockAvailable, prop.stockTotal);
       if (prop.status !== 'scrapping' && prop.status !== 'scrapped') {
+        prop.stockAvailable += item.quantity;
+        prop.stockAvailable = Math.min(prop.stockAvailable, prop.stockTotal);
         prop.status = prop.stockAvailable > 0 ? 'available' : 'rented_out';
       }
       if (String(input.returnCondition || '').trim()) {
@@ -350,12 +354,8 @@ function approveScrapRequest(store, requestId, payload) {
   prop.stockTotal -= request.quantity;
   prop.stockAvailable -= request.quantity;
 
-  if (prop.stockTotal <= 0) {
-    prop.status = 'scrapped';
-  } else {
-    prop.status = prop.stockAvailable > 0 ? 'available' : 'rented_out';
-  }
-
+  prop.status = 'scrapped';
+  prop.stockAvailable = 0;
   prop.scrapRequestId = null;
 
   request.status = 'approved';

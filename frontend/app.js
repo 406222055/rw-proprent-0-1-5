@@ -136,7 +136,12 @@ function renderActiveRentals() {
 }
 
 function renderStockAlerts() {
-  const alerts = state.props.filter((prop) => prop.stockAvailable <= Math.max(1, Math.floor(prop.stockTotal * 0.25)));
+  const alerts = state.props.filter(
+    (prop) =>
+      prop.status !== 'scrapped' &&
+      prop.status !== 'scrapping' &&
+      prop.stockAvailable <= Math.max(1, Math.floor(prop.stockTotal * 0.25))
+  );
   document.querySelector('#stockAlerts').innerHTML = alerts.length
     ? alerts
         .map(
