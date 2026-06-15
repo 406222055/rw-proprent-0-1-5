@@ -7,7 +7,9 @@ const moneyFormatter = new Intl.NumberFormat('zh-CN', {
 const state = {
   props: [],
   rentals: [],
-  summary: {}
+  summary: {},
+  scrapRequests: [],
+  showScrapped: false
 };
 
 const damageLabels = {
@@ -16,6 +18,19 @@ const damageLabels = {
   moderate: '中度损坏',
   severe: '严重损坏',
   lost: '丢失'
+};
+
+const propStatusLabels = {
+  available: '可租借',
+  rented_out: '已租完',
+  scrapping: '报废审核中',
+  scrapped: '已报废'
+};
+
+const scrapStatusLabels = {
+  pending: '待审核',
+  approved: '已通过',
+  rejected: '已驳回'
 };
 
 const api = {
@@ -30,6 +45,18 @@ const api = {
       body: JSON.stringify(payload)
     });
     return parseResponse(response);
+  },
+  async submitScrapRequest(propId, data) {
+    return this.post(`/api/props/${propId}/scrap-request`, data);
+  },
+  async approveScrapRequest(requestId, data) {
+    return this.post(`/api/scrap-requests/${requestId}/approve`, data);
+  },
+  async rejectScrapRequest(requestId, data) {
+    return this.post(`/api/scrap-requests/${requestId}/reject`, data);
+  },
+  async getScrapRequests() {
+    return this.get('/api/scrap-requests');
   }
 };
 
@@ -54,14 +81,16 @@ function toast(message) {
 }
 
 async function loadData() {
-  const [summary, props, rentals] = await Promise.all([
+  const [summary, props, rentals, scrapRequests] = await Promise.all([
     api.get('/api/summary'),
     api.get('/api/props'),
-    api.get('/api/rentals')
+    api.get('/api/rentals'),
+    api.getScrapRequests()
   ]);
   state.summary = summary;
   state.props = props;
   state.rentals = rentals;
+  state.scrapRequests = scrapRequests;
   renderAll();
 }
 
@@ -73,6 +102,7 @@ function renderAll() {
   renderRentalPicker();
   renderRentals();
   renderReturns();
+  renderScrapRequests();
 }
 
 function renderSummary() {
@@ -120,30 +150,88 @@ function renderStockAlerts() {
     : '<div class="empty">库存状态正常</div>';
 }
 
+function getStatusTag(prop) {
+  if (prop.status === 'scrapped') {
+    return '<span class="tag danger">已报废</span>';
+  }
+  if (prop.status === 'scrapping') {
+    return '<span class="tag warn">报废审核中</span>';
+  }
+  return `<span class="tag ${prop.stockAvailable === 0 ? 'danger' : ''}">可租 ${prop.stockAvailable}/${prop.stockTotal}</span>`;
+}
+
+function getStatusBanner(prop) {
+  if (prop.status === 'scrapped') {
+    return '<div class="status-banner danger">该道具已报废，仅保留历史记录</div>';
+  }
+  if (prop.status === 'scrapping') {
+    return '<div class="status-banner warn">该道具正在报废审核中，暂不可租借</div>';
+  }
+  return '';
+}
+
 function renderProps() {
-  document.querySelector('#propCards').innerHTML = state.props
-    .map(
-      (prop) => `
-      <article class="prop-card">
+  const filteredProps = state.showScrapped
+    ? state.props
+    : state.props.filter((prop) => prop.status !== 'scrapped');
+
+  const toggleLabel = state.showScrapped ? '隐藏已报废' : '显示已报废';
+
+  const panelHead = document.querySelector('#props .list-panel .panel-head');
+  if (panelHead && !panelHead.querySelector('.scrap-toggle')) {
+    panelHead.insertAdjacentHTML(
+      'beforeend',
+      `<button class="secondary-action scrap-toggle" id="toggleScrapped">${toggleLabel}</button>`
+    );
+    document.querySelector('#toggleScrapped').addEventListener('click', () => {
+      state.showScrapped = !state.showScrapped;
+      renderProps();
+    });
+  } else if (panelHead) {
+    const btn = panelHead.querySelector('.scrap-toggle');
+    if (btn) btn.textContent = toggleLabel;
+  }
+
+  document.querySelector('#propCards').innerHTML = filteredProps.length
+    ? filteredProps
+        .map(
+          (prop) => `
+      <article class="prop-card ${prop.status === 'scrapped' ? 'scrapped' : ''} ${prop.status === 'scrapping' ? 'scrapping' : ''}">
+        ${getStatusBanner(prop)}
         <header>
           <div>
             <strong>${prop.name}</strong>
             <div class="meta">${prop.code} · ${prop.category}</div>
           </div>
-          <span class="tag ${prop.stockAvailable === 0 ? 'danger' : ''}">可租 ${prop.stockAvailable}/${prop.stockTotal}</span>
+          ${getStatusTag(prop)}
         </header>
         <div class="line-list">
           <span>日租金 <span class="money">${money(prop.dailyRate)}</span>，押金 <span class="money">${money(prop.deposit)}</span></span>
           <span>替换价 ${money(prop.replacementValue)}</span>
           <span>${prop.conditionNote || '暂无成色备注'}</span>
         </div>
+        <div class="card-actions">
+          ${prop.status === 'available' || prop.status === 'rented_out' ? `
+            <button class="secondary-action" data-action="scrap-request" data-prop-id="${prop.id}">申请报废</button>
+          ` : ''}
+          ${prop.status === 'scrapping' ? `
+            <span class="meta">等待管理员审核</span>
+          ` : ''}
+        </div>
       </article>`
-    )
-    .join('');
+        )
+        .join('')
+    : '<div class="empty">暂无道具</div>';
+
+  document.querySelectorAll('[data-action="scrap-request"]').forEach((btn) => {
+    btn.addEventListener('click', () => openScrapRequestModal(btn.dataset.propId));
+  });
 }
 
 function renderRentalPicker() {
-  const availableProps = state.props.filter((prop) => prop.stockAvailable > 0);
+  const availableProps = state.props.filter(
+    (prop) => prop.stockAvailable > 0 && prop.status !== 'scrapping' && prop.status !== 'scrapped'
+  );
   document.querySelector('#rentalPropPicker').innerHTML = availableProps.length
     ? availableProps
         .map(
@@ -231,6 +319,160 @@ function renderReturns() {
   });
 }
 
+function renderScrapRequests() {
+  const pendingRequests = state.scrapRequests.filter((req) => req.status === 'pending');
+  const historyRequests = state.scrapRequests.filter((req) => req.status !== 'pending');
+
+  const container = document.querySelector('#scrapRequests');
+  if (!container) return;
+
+  container.innerHTML = `
+    <section class="panel">
+      <div class="panel-head">
+        <h2>待审核申请</h2>
+      </div>
+      <div class="scrap-list">
+        ${pendingRequests.length
+          ? pendingRequests
+              .map(
+                (req) => `
+          <article class="scrap-card pending">
+            <header>
+              <div>
+                <strong>${req.propName}</strong>
+                <div class="meta">${req.propCode} · 申请报废 ${req.quantity} 件</div>
+              </div>
+              <span class="tag warn">待审核</span>
+            </header>
+            <div class="line-list">
+              <span><strong>报废原因：</strong>${req.reason}</span>
+              <span class="meta">申请人：${req.operator} · ${new Date(req.createdAt).toLocaleString('zh-CN')}</span>
+            </div>
+            <div class="actions">
+              <label class="wide">审核备注
+                <input type="text" placeholder="可选" data-review-note="${req.id}" />
+              </label>
+              <button class="primary-action" data-action="approve" data-request-id="${req.id}">通过</button>
+              <button class="danger-action" data-action="reject" data-request-id="${req.id}">驳回</button>
+            </div>
+          </article>`
+              )
+              .join('')
+          : '<div class="empty">暂无待审核申请</div>'}
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top: 18px;">
+      <div class="panel-head">
+        <h2>历史记录</h2>
+      </div>
+      <div class="scrap-list">
+        ${historyRequests.length
+          ? historyRequests
+              .map(
+                (req) => `
+          <article class="scrap-card ${req.status}">
+            <header>
+              <div>
+                <strong>${req.propName}</strong>
+                <div class="meta">${req.propCode} · 报废 ${req.quantity} 件</div>
+              </div>
+              <span class="tag ${req.status === 'approved' ? 'danger' : ''}">${scrapStatusLabels[req.status]}</span>
+            </header>
+            <div class="line-list">
+              <span><strong>报废原因：</strong>${req.reason}</span>
+              ${req.reviewNote ? `<span><strong>审核备注：</strong>${req.reviewNote}</span>` : ''}
+              <span class="meta">申请人：${req.operator} · 审核人：${req.reviewer} · ${new Date(req.reviewedAt).toLocaleString('zh-CN')}</span>
+            </div>
+          </article>`
+              )
+              .join('')
+          : '<div class="empty">暂无历史记录</div>'}
+      </div>
+    </section>
+  `;
+
+  container.querySelectorAll('[data-action="approve"]').forEach((btn) => {
+    btn.addEventListener('click', () => handleScrapApprove(btn.dataset.requestId));
+  });
+  container.querySelectorAll('[data-action="reject"]').forEach((btn) => {
+    btn.addEventListener('click', () => handleScrapReject(btn.dataset.requestId));
+  });
+}
+
+let currentScrapPropId = null;
+
+function openScrapRequestModal(propId) {
+  const prop = state.props.find((p) => p.id === propId);
+  if (!prop) return;
+
+  currentScrapPropId = propId;
+
+  const modal = document.querySelector('#scrapRequestModal');
+  modal.querySelector('.modal-prop-name').textContent = prop.name;
+  modal.querySelector('.modal-prop-code').textContent = prop.code;
+  modal.querySelector('.modal-max-qty').textContent = prop.stockAvailable;
+  modal.querySelector('[name="quantity"]').value = prop.stockAvailable;
+  modal.querySelector('[name="quantity"]').max = prop.stockAvailable;
+  modal.querySelector('[name="reason"]').value = '';
+  modal.querySelector('[name="operator"]').value = '';
+
+  modal.classList.add('show');
+}
+
+function closeScrapRequestModal() {
+  currentScrapPropId = null;
+  document.querySelector('#scrapRequestModal').classList.remove('show');
+}
+
+async function handleScrapRequestSubmit(event) {
+  event.preventDefault();
+  if (!currentScrapPropId) return;
+
+  const form = event.currentTarget;
+  const formData = new FormData(form);
+  const payload = {
+    quantity: Number(formData.get('quantity')),
+    reason: formData.get('reason'),
+    operator: formData.get('operator') || '操作员'
+  };
+
+  try {
+    await api.submitScrapRequest(currentScrapPropId, payload);
+    toast('报废申请已提交，等待管理员审核');
+    closeScrapRequestModal();
+    await loadData();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function handleScrapApprove(requestId) {
+  const noteInput = document.querySelector(`[data-review-note="${requestId}"]`);
+  const reviewNote = noteInput?.value || '';
+
+  try {
+    await api.approveScrapRequest(requestId, { reviewNote, reviewer: '管理员' });
+    toast('报废申请已通过，库存已扣减');
+    await loadData();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function handleScrapReject(requestId) {
+  const noteInput = document.querySelector(`[data-review-note="${requestId}"]`);
+  const reviewNote = noteInput?.value || '';
+
+  try {
+    await api.rejectScrapRequest(requestId, { reviewNote, reviewer: '管理员' });
+    toast('报废申请已驳回');
+    await loadData();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
 function bindNavigation() {
   document.querySelectorAll('.nav-item').forEach((button) => {
     button.addEventListener('click', () => {
@@ -294,6 +536,21 @@ function bindForms() {
   document.querySelector('#rentalForm').addEventListener('submit', (event) => {
     handleRentalSubmit(event).catch((error) => toast(error.message));
   });
+
+  const scrapModalForm = document.querySelector('#scrapRequestForm');
+  if (scrapModalForm) {
+    scrapModalForm.addEventListener('submit', (event) => {
+      handleScrapRequestSubmit(event).catch((error) => toast(error.message));
+    });
+  }
+  const scrapModalClose = document.querySelector('#scrapRequestModal .modal-close');
+  if (scrapModalClose) {
+    scrapModalClose.addEventListener('click', closeScrapRequestModal);
+  }
+  const scrapModalCancel = document.querySelector('#scrapRequestModal .modal-cancel');
+  if (scrapModalCancel) {
+    scrapModalCancel.addEventListener('click', closeScrapRequestModal);
+  }
 }
 
 bindNavigation();

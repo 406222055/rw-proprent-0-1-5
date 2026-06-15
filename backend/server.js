@@ -18,6 +18,13 @@ const damageRatios = {
   lost: 1
 };
 
+const propStatusLabels = {
+  available: '可租借',
+  rented_out: '已租完',
+  scrapping: '报废审核中',
+  scrapped: '已报废'
+};
+
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -188,6 +195,12 @@ function createRental(store, payload) {
     if (!prop) {
       throw notFound('道具不存在');
     }
+    if (prop.status === 'scrapping') {
+      throw badRequest(`${prop.name} 正在报废审核中，暂不可租借`, { propId: prop.id });
+    }
+    if (prop.status === 'scrapped') {
+      throw badRequest(`${prop.name} 已报废，不可租借`, { propId: prop.id });
+    }
     const quantity = toNumber(requestItem.quantity, 'quantity');
     if (quantity <= 0) {
       throw badRequest('租借数量必须大于 0');
@@ -249,7 +262,9 @@ function returnRental(store, rentalId, payload) {
     if (prop) {
       prop.stockAvailable += item.quantity;
       prop.stockAvailable = Math.min(prop.stockAvailable, prop.stockTotal);
-      prop.status = prop.stockAvailable > 0 ? 'available' : 'rented_out';
+      if (prop.status !== 'scrapping' && prop.status !== 'scrapped') {
+        prop.status = prop.stockAvailable > 0 ? 'available' : 'rented_out';
+      }
       if (String(input.returnCondition || '').trim()) {
         prop.conditionNote = String(input.returnCondition).trim();
       }
@@ -268,6 +283,114 @@ function returnRental(store, rentalId, payload) {
   rental.paidTotal = toNumber(payload.paidTotal || 0, 'paidTotal');
   rental.returnedAt = new Date().toISOString();
   return rental;
+}
+
+function submitScrapRequest(store, propId, payload) {
+  const prop = store.props.find((item) => item.id === propId);
+  if (!prop) {
+    throw notFound('道具不存在');
+  }
+  if (prop.status === 'scrapping') {
+    throw badRequest('该道具已有报废申请待审核');
+  }
+  if (prop.status === 'scrapped') {
+    throw badRequest('该道具已报废');
+  }
+
+  const reason = requireText(payload, 'reason');
+  const quantity = toNumber(payload.quantity || prop.stockAvailable, 'quantity');
+
+  if (quantity <= 0) {
+    throw badRequest('报废数量必须大于 0');
+  }
+  if (quantity > prop.stockAvailable) {
+    throw badRequest('报废数量不能超过可租库存');
+  }
+
+  const request = {
+    id: makeId('scrap'),
+    propId: prop.id,
+    propName: prop.name,
+    propCode: prop.code,
+    quantity,
+    reason,
+    status: 'pending',
+    operator: payload.operator || '操作员',
+    reviewer: null,
+    reviewNote: '',
+    createdAt: new Date().toISOString(),
+    reviewedAt: null
+  };
+
+  prop.status = 'scrapping';
+  prop.scrapRequestId = request.id;
+
+  store.scrapRequests = store.scrapRequests || [];
+  store.scrapRequests.unshift(request);
+
+  return request;
+}
+
+function approveScrapRequest(store, requestId, payload) {
+  const request = (store.scrapRequests || []).find((item) => item.id === requestId);
+  if (!request) {
+    throw notFound('报废申请不存在');
+  }
+  if (request.status !== 'pending') {
+    throw badRequest('该申请已审核');
+  }
+
+  const prop = store.props.find((item) => item.id === request.propId);
+  if (!prop) {
+    throw notFound('道具不存在');
+  }
+
+  const reviewNote = String(payload?.reviewNote || '').trim();
+
+  prop.stockTotal -= request.quantity;
+  prop.stockAvailable -= request.quantity;
+
+  if (prop.stockTotal <= 0) {
+    prop.status = 'scrapped';
+  } else {
+    prop.status = prop.stockAvailable > 0 ? 'available' : 'rented_out';
+  }
+
+  prop.scrapRequestId = null;
+
+  request.status = 'approved';
+  request.reviewer = payload?.reviewer || '管理员';
+  request.reviewNote = reviewNote;
+  request.reviewedAt = new Date().toISOString();
+
+  return { request, prop };
+}
+
+function rejectScrapRequest(store, requestId, payload) {
+  const request = (store.scrapRequests || []).find((item) => item.id === requestId);
+  if (!request) {
+    throw notFound('报废申请不存在');
+  }
+  if (request.status !== 'pending') {
+    throw badRequest('该申请已审核');
+  }
+
+  const prop = store.props.find((item) => item.id === request.propId);
+  if (!prop) {
+    throw notFound('道具不存在');
+  }
+
+  const reviewNote = String(payload?.reviewNote || '').trim();
+
+  prop.status = prop.stockAvailable > 0 ? 'available' : 'rented_out';
+  prop.scrapRequestId = null;
+
+  request.status = 'rejected';
+  request.reviewer = payload?.reviewer || '管理员';
+  request.reviewNote = reviewNote;
+  request.reviewedAt = new Date().toISOString();
+
+  return { request, prop };
 }
 
 async function handleApi(req, res, pathname) {
@@ -302,6 +425,31 @@ async function handleApi(req, res, pathname) {
     const rental = returnRental(store, returnMatch[1], await readBody(req));
     await writeStore(store);
     return sendJson(res, 200, enrichRental(rental, store.props));
+  }
+
+  if (method === 'GET' && pathname === '/api/scrap-requests') {
+    return sendJson(res, 200, store.scrapRequests || []);
+  }
+
+  const scrapRequestMatch = pathname.match(/^\/api\/props\/([^/]+)\/scrap-request$/);
+  if (method === 'POST' && scrapRequestMatch) {
+    const request = submitScrapRequest(store, scrapRequestMatch[1], await readBody(req));
+    await writeStore(store);
+    return sendJson(res, 201, request);
+  }
+
+  const scrapApproveMatch = pathname.match(/^\/api\/scrap-requests\/([^/]+)\/approve$/);
+  if (method === 'POST' && scrapApproveMatch) {
+    const result = approveScrapRequest(store, scrapApproveMatch[1], await readBody(req));
+    await writeStore(store);
+    return sendJson(res, 200, result);
+  }
+
+  const scrapRejectMatch = pathname.match(/^\/api\/scrap-requests\/([^/]+)\/reject$/);
+  if (method === 'POST' && scrapRejectMatch) {
+    const result = rejectScrapRequest(store, scrapRejectMatch[1], await readBody(req));
+    await writeStore(store);
+    return sendJson(res, 200, result);
   }
 
   throw notFound('接口不存在');

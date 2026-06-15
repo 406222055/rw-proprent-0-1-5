@@ -8,11 +8,12 @@
       "replacementValue": 6800,
       "dailyRate": 260,
       "deposit": 2000,
-      "stockTotal": 2,
-      "stockAvailable": 2,
+      "stockTotal": 0,
+      "stockAvailable": 0,
       "conditionNote": "外壳做旧，镜头盖可拆",
-      "status": "available",
-      "createdAt": "2026-06-15T00:00:00.000Z"
+      "status": "scrapped",
+      "createdAt": "2026-06-15T00:00:00.000Z",
+      "scrapRequestId": null
     },
     {
       "id": "prop-chair-01",
@@ -22,11 +23,12 @@
       "replacementValue": 3200,
       "dailyRate": 180,
       "deposit": 900,
-      "stockTotal": 4,
-      "stockAvailable": 4,
+      "stockTotal": 0,
+      "stockAvailable": 0,
       "conditionNote": "椅背左侧有轻微划痕",
-      "status": "available",
-      "createdAt": "2026-06-15T00:00:00.000Z"
+      "status": "scrapped",
+      "createdAt": "2026-06-15T00:00:00.000Z",
+      "scrapRequestId": null
     },
     {
       "id": "prop-sword-01",
@@ -36,12 +38,71 @@
       "replacementValue": 900,
       "dailyRate": 80,
       "deposit": 300,
-      "stockTotal": 8,
-      "stockAvailable": 8,
+      "stockTotal": 6,
+      "stockAvailable": 6,
       "conditionNote": "安全软质道具，不开刃",
       "status": "available",
-      "createdAt": "2026-06-15T00:00:00.000Z"
+      "createdAt": "2026-06-15T00:00:00.000Z",
+      "scrapRequestId": null
     }
   ],
-  "rentals": []
+  "rentals": [],
+  "scrapRequests": [
+    {
+      "id": "scrap-mqetgnog-kt0tao",
+      "propId": "prop-chair-01",
+      "propName": "欧式雕花扶手椅",
+      "propCode": "P-FUR-014",
+      "quantity": 4,
+      "reason": "磨损严重，多次维修后仍无法正常使用",
+      "status": "approved",
+      "operator": "操作员",
+      "reviewer": "管理员",
+      "reviewNote": "",
+      "createdAt": "2026-06-15T06:12:43.360Z",
+      "reviewedAt": "2026-06-15T06:14:38.117Z"
+    },
+    {
+      "id": "scrap-mqetb1jb-z0cvn8",
+      "propId": "prop-chair-01",
+      "propName": "欧式雕花扶手椅",
+      "propCode": "P-FUR-014",
+      "quantity": 1,
+      "reason": "??????",
+      "status": "rejected",
+      "operator": "???",
+      "reviewer": "管理员",
+      "reviewNote": "???????,?????",
+      "createdAt": "2026-06-15T06:08:21.383Z",
+      "reviewedAt": "2026-06-15T06:08:50.708Z"
+    },
+    {
+      "id": "scrap-mqet9jx9-d37qy0",
+      "propId": "prop-camera-01",
+      "propName": "复古手持摄影机",
+      "propCode": "P-CAM-001",
+      "quantity": 2,
+      "reason": "???????,??????",
+      "status": "approved",
+      "operator": "????",
+      "reviewer": "管理员",
+      "reviewNote": "",
+      "createdAt": "2026-06-15T06:07:11.901Z",
+      "reviewedAt": "2026-06-15T06:07:25.641Z"
+    },
+    {
+      "id": "scrap-mqet83m6-b8jrvx",
+      "propId": "prop-sword-01",
+      "propName": "橡胶长剑",
+      "propCode": "P-WPN-022",
+      "quantity": 2,
+      "reason": "??????,??????",
+      "status": "approved",
+      "operator": "????",
+      "reviewer": "????",
+      "reviewNote": "????,????",
+      "createdAt": "2026-06-15T06:06:04.110Z",
+      "reviewedAt": "2026-06-15T06:06:49.571Z"
+    }
+  ]
 }

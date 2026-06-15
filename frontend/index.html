@@ -21,6 +21,7 @@
           <button class="nav-item" data-view="props">道具库</button>
           <button class="nav-item" data-view="rentals">租赁单</button>
           <button class="nav-item" data-view="returns">归还赔付</button>
+          <button class="nav-item" data-view="scraps">报废审核</button>
         </nav>
       </aside>
 
@@ -129,10 +130,44 @@
             <div id="returnCards" class="return-list"></div>
           </section>
         </section>
+
+        <section class="view" id="scraps">
+          <div id="scrapRequests"></div>
+        </section>
       </main>
     </div>
 
     <div id="toast" class="toast" role="status"></div>
+
+    <div class="modal-overlay" id="scrapRequestModal">
+      <div class="modal">
+        <div class="modal-head">
+          <h2>申请报废</h2>
+          <button class="modal-close">&times;</button>
+        </div>
+        <form id="scrapRequestForm" class="form-grid">
+          <div class="wide">
+            <strong class="modal-prop-name"></strong>
+            <div class="meta modal-prop-code"></div>
+          </div>
+          <label>报废数量
+            <input name="quantity" type="number" min="1" required />
+            <div class="meta">可报废数量：<span class="modal-max-qty"></span> 件</div>
+          </label>
+          <label>申请人
+            <input name="operator" placeholder="操作员姓名" />
+          </label>
+          <label class="wide">报废原因
+            <textarea name="reason" rows="4" required placeholder="请详细说明报废原因，如破损严重、超龄使用等"></textarea>
+          </label>
+          <div class="modal-actions wide">
+            <button type="button" class="secondary-action modal-cancel">取消</button>
+            <button type="submit" class="danger-action">提交申请</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <script src="./app.js" type="module"></script>
   </body>
 </html>
